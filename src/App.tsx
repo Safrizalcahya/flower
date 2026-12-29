@@ -6,7 +6,9 @@ import {
   type ColoredAsciiResult,
 } from './lib/imageToAscii';
 
-const ROMANTIC_BOUQUET_URL = '/src/assets/images/romantic_lily_bouquet_1798545520646.jpg';
+import romanticBouquetUrl from './assets/images/romantic_lily_bouquet_1798545520646.jpg';
+
+const ROMANTIC_BOUQUET_URL = romanticBouquetUrl;
 
 type ViewMode = 'both' | 'photo' | 'ascii';
 type LoopEffect = 'fade' | 'reveal' | 'bloom' | 'shimmer';
