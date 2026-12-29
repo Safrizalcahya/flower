@@ -273,9 +273,34 @@ function createPleatedSkirtGeometry(
   return geo;
 }
 
+export interface FlowerInfo {
+  id: string;
+  name: string;
+  meaning: string;
+}
+
+export interface FallingPetalState {
+  x: number;
+  y: number;
+  z: number;
+  speedY: number;
+  driftPhase: number;
+  driftAmp: number;
+  rotX: number;
+  rotY: number;
+  rotZ: number;
+  rotSpeedX: number;
+  rotSpeedY: number;
+  rotSpeedZ: number;
+  scale: number;
+}
+
 export interface BouquetBuildResult {
   group: THREE.Group;
   particles: THREE.Points;
+  fallingPetals: THREE.InstancedMesh;
+  petalStates: FallingPetalState[];
+  interactiveTargets: THREE.Object3D[];
   dispose: () => void;
 }
 
@@ -621,48 +646,103 @@ export function buildRomanticLilyBouquet(
     bloomsGroup.add(mesh);
   };
 
+  const interactiveTargets: THREE.Object3D[] = [];
+  const registerFlower = (mesh: THREE.Group, info: FlowerInfo) => {
+    mesh.userData.flowerInfo = info;
+    mesh.userData.baseScale = mesh.scale.x;
+    mesh.userData.pulse = 0;
+    mesh.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        child.userData.ownerFlower = mesh;
+      }
+    });
+    interactiveTargets.push(mesh);
+  };
+
+  const PINK_LILY_INFO: FlowerInfo = {
+    id: 'pink-lily',
+    name: 'Pink Stargazer Lily',
+    meaning: 'Deep admiration, warmth, and a heart that lights up whenever you are near.',
+  };
+  const WHITE_LILY_INFO: FlowerInfo = {
+    id: 'white-lily',
+    name: 'White Lily',
+    meaning: 'Pure, quiet devotion — calm and steady through every season.',
+  };
+  const SUNFLOWER_INFO: FlowerInfo = {
+    id: 'sunflower',
+    name: 'Golden Sunflower',
+    meaning: 'Unwavering warmth — always turning toward your light.',
+  };
+  const BLUSH_GERBERA_INFO: FlowerInfo = {
+    id: 'blush-gerbera',
+    name: 'Blush Gerbera Daisy',
+    meaning: 'Gentle affection, laughter, and the little moments that brighten a day.',
+  };
+  const WHITE_GERBERA_INFO: FlowerInfo = {
+    id: 'white-gerbera',
+    name: 'White Gerbera Daisy',
+    meaning: 'Honest simplicity and effortless grace.',
+  };
+  const WHITE_ROSE_INFO: FlowerInfo = {
+    id: 'white-rose',
+    name: 'Ivory Rose',
+    meaning: 'A timeless promise held quietly in the heart.',
+  };
+  const PINK_ROSE_INFO: FlowerInfo = {
+    id: 'pink-rose',
+    name: 'Soft Pink Rose',
+    meaning: 'Gratitude, tenderness, and sweet appreciation.',
+  };
+  const TULIP_INFO: FlowerInfo = {
+    id: 'red-tulip',
+    name: 'Red Tulip',
+    meaning: 'A simple, unmistakable declaration of love.',
+  };
+
   // Signature Front Pink Stargazer Lilies
-  placeBloom(makeLily(true, 1.02), [-0.55, 0.42, 0.72], [-0.45, 0.35, 1.0]);
-  placeBloom(makeLily(true, 1.08), [0.36, 0.58, 0.68], [0.22, 0.48, 1.0]);
-  placeBloom(makeLily(true, 1.04), [0.05, 0.06, 0.96], [0.02, 0.14, 1.1]);
-  placeBloom(makeLily(true, 0.96), [-0.48, -0.35, 0.85], [-0.36, -0.1, 1.0]);
+  const fl1 = makeLily(true, 1.02); registerFlower(fl1, PINK_LILY_INFO); placeBloom(fl1, [-0.55, 0.42, 0.72], [-0.45, 0.35, 1.0]);
+  const fl2 = makeLily(true, 1.08); registerFlower(fl2, PINK_LILY_INFO); placeBloom(fl2, [0.36, 0.58, 0.68], [0.22, 0.48, 1.0]);
+  const fl3 = makeLily(true, 1.04); registerFlower(fl3, PINK_LILY_INFO); placeBloom(fl3, [0.05, 0.06, 0.96], [0.02, 0.14, 1.1]);
+  const fl4 = makeLily(true, 0.96); registerFlower(fl4, PINK_LILY_INFO); placeBloom(fl4, [-0.48, -0.35, 0.85], [-0.36, -0.1, 1.0]);
   // Back Pink Stargazer Lilies (for gorgeous 360° rotation!)
-  placeBloom(makeLily(true, 1.0), [0.42, 0.38, -0.78], [0.4, 0.35, -1.0]);
-  placeBloom(makeLily(true, 0.98), [-0.45, 0.25, -0.78], [-0.42, 0.28, -1.0]);
-  placeBloom(makeLily(true, 0.95), [0.0, 0.78, -0.45], [0, 0.8, -0.6]);
+  const bl1 = makeLily(true, 1.0); registerFlower(bl1, PINK_LILY_INFO); placeBloom(bl1, [0.42, 0.38, -0.78], [0.4, 0.35, -1.0]);
+  const bl2 = makeLily(true, 0.98); registerFlower(bl2, PINK_LILY_INFO); placeBloom(bl2, [-0.45, 0.25, -0.78], [-0.42, 0.28, -1.0]);
+  const bl3 = makeLily(true, 0.95); registerFlower(bl3, PINK_LILY_INFO); placeBloom(bl3, [0.0, 0.78, -0.45], [0, 0.8, -0.6]);
 
   // Pure White Lilies
-  placeBloom(makeLily(false, 1.04), [0.95, 0.62, 0.35], [0.85, 0.5, 0.5]);
-  placeBloom(makeLily(false, 0.98), [0.58, -0.36, 0.84], [0.45, -0.12, 1.0]);
-  placeBloom(makeLily(false, 0.96), [-0.92, 0.32, -0.45], [-0.8, 0.4, -0.6]);
+  const wl1 = makeLily(false, 1.04); registerFlower(wl1, WHITE_LILY_INFO); placeBloom(wl1, [0.95, 0.62, 0.35], [0.85, 0.5, 0.5]);
+  const wl2 = makeLily(false, 0.98); registerFlower(wl2, WHITE_LILY_INFO); placeBloom(wl2, [0.58, -0.36, 0.84], [0.45, -0.12, 1.0]);
+  const wl3 = makeLily(false, 0.96); registerFlower(wl3, WHITE_LILY_INFO); placeBloom(wl3, [-0.92, 0.32, -0.45], [-0.8, 0.4, -0.6]);
 
   // Golden Sunflowers
-  placeBloom(makeGerbera('sunflower', 1.05), [-0.72, 0.92, 0.22], [-0.55, 0.85, 0.65]);
-  placeBloom(makeGerbera('sunflower', 1.08), [1.14, 0.12, 0.42], [1.0, 0.15, 0.55]);
-  placeBloom(makeGerbera('sunflower', 1.12), [-0.95, -0.18, 0.62], [-0.8, -0.05, 0.8]);
-  placeBloom(makeGerbera('sunflower', 1.02), [0.76, 0.18, -0.78], [0.7, 0.25, -0.85]);
-  placeBloom(makeGerbera('sunflower', 0.98), [-0.15, -0.15, -0.98], [-0.15, 0.0, -1.0]);
+  const sf1 = makeGerbera('sunflower', 1.05); registerFlower(sf1, SUNFLOWER_INFO); placeBloom(sf1, [-0.72, 0.92, 0.22], [-0.55, 0.85, 0.65]);
+  const sf2 = makeGerbera('sunflower', 1.08); registerFlower(sf2, SUNFLOWER_INFO); placeBloom(sf2, [1.14, 0.12, 0.42], [1.0, 0.15, 0.55]);
+  const sf3 = makeGerbera('sunflower', 1.12); registerFlower(sf3, SUNFLOWER_INFO); placeBloom(sf3, [-0.95, -0.18, 0.62], [-0.8, -0.05, 0.8]);
+  const sf4 = makeGerbera('sunflower', 1.02); registerFlower(sf4, SUNFLOWER_INFO); placeBloom(sf4, [0.76, 0.18, -0.78], [0.7, 0.25, -0.85]);
+  const sf5 = makeGerbera('sunflower', 0.98); registerFlower(sf5, SUNFLOWER_INFO); placeBloom(sf5, [-0.15, -0.15, -0.98], [-0.15, 0.0, -1.0]);
 
   // Blush Pink & White Gerbera Daisies
-  placeBloom(makeGerbera('white', 0.96), [-1.05, 0.48, 0.4], [-0.85, 0.45, 0.55]);
-  placeBloom(makeGerbera('blush', 0.88), [-0.25, 0.72, 0.68], [-0.2, 0.65, 0.95]);
-  placeBloom(makeGerbera('white', 0.92), [0.82, -0.08, 0.78], [0.75, 0.0, 0.85]);
-  placeBloom(makeGerbera('blush', 0.88), [-1.22, -0.34, 0.32], [-0.95, -0.1, 0.6]);
-  placeBloom(makeGerbera('blush', 0.86), [0.9, 0.48, -0.62], [0.8, 0.5, -0.7]);
-  placeBloom(makeGerbera('white', 0.9), [-0.72, 0.65, -0.58], [-0.65, 0.65, -0.7]);
-  placeBloom(makeGerbera('blush', 0.86), [0.35, -0.25, -0.88], [0.3, -0.1, -1.0]);
+  const gb1 = makeGerbera('white', 0.96); registerFlower(gb1, WHITE_GERBERA_INFO); placeBloom(gb1, [-1.05, 0.48, 0.4], [-0.85, 0.45, 0.55]);
+  const gb2 = makeGerbera('blush', 0.88); registerFlower(gb2, BLUSH_GERBERA_INFO); placeBloom(gb2, [-0.25, 0.72, 0.68], [-0.2, 0.65, 0.95]);
+  const gb3 = makeGerbera('white', 0.92); registerFlower(gb3, WHITE_GERBERA_INFO); placeBloom(gb3, [0.82, -0.08, 0.78], [0.75, 0.0, 0.85]);
+  const gb4 = makeGerbera('blush', 0.88); registerFlower(gb4, BLUSH_GERBERA_INFO); placeBloom(gb4, [-1.22, -0.34, 0.32], [-0.95, -0.1, 0.6]);
+  const gb5 = makeGerbera('blush', 0.86); registerFlower(gb5, BLUSH_GERBERA_INFO); placeBloom(gb5, [0.9, 0.48, -0.62], [0.8, 0.5, -0.7]);
+  const gb6 = makeGerbera('white', 0.9); registerFlower(gb6, WHITE_GERBERA_INFO); placeBloom(gb6, [-0.72, 0.65, -0.58], [-0.65, 0.65, -0.7]);
+  const gb7 = makeGerbera('blush', 0.86); registerFlower(gb7, BLUSH_GERBERA_INFO); placeBloom(gb7, [0.35, -0.25, -0.88], [0.3, -0.1, -1.0]);
 
   // White & Soft Pink Roses
-  placeBloom(makeRose(false, 1.08), [0.0, -0.38, 0.92], [0, -0.12, 1.0]);
-  placeBloom(makeRose(true, 1.02), [0.58, 0.24, 0.74], [0.45, 0.25, 0.95]);
-  placeBloom(makeRose(true, 1.04), [-1.02, 0.16, 0.68], [-0.85, 0.15, 0.7]);
-  placeBloom(makeRose(false, 0.98), [1.05, -0.26, 0.58], [0.9, -0.1, 0.7]);
-  placeBloom(makeRose(true, 1.05), [-0.12, 0.55, -0.82], [-0.1, 0.5, -1.0]);
-  placeBloom(makeRose(false, 1.02), [0.62, 0.68, -0.35], [0.5, 0.7, -0.45]);
-  placeBloom(makeRose(true, 0.96), [-0.65, -0.25, -0.72], [-0.6, -0.1, -0.85]);
+  const rs1 = makeRose(false, 1.08); registerFlower(rs1, WHITE_ROSE_INFO); placeBloom(rs1, [0.0, -0.38, 0.92], [0, -0.12, 1.0]);
+  const rs2 = makeRose(true, 1.02); registerFlower(rs2, PINK_ROSE_INFO); placeBloom(rs2, [0.58, 0.24, 0.74], [0.45, 0.25, 0.95]);
+  const rs3 = makeRose(true, 1.04); registerFlower(rs3, PINK_ROSE_INFO); placeBloom(rs3, [-1.02, 0.16, 0.68], [-0.85, 0.15, 0.7]);
+  const rs4 = makeRose(false, 0.98); registerFlower(rs4, WHITE_ROSE_INFO); placeBloom(rs4, [1.05, -0.26, 0.58], [0.9, -0.1, 0.7]);
+  const rs5 = makeRose(true, 1.05); registerFlower(rs5, PINK_ROSE_INFO); placeBloom(rs5, [-0.12, 0.55, -0.82], [-0.1, 0.5, -1.0]);
+  const rs6 = makeRose(false, 1.02); registerFlower(rs6, WHITE_ROSE_INFO); placeBloom(rs6, [0.62, 0.68, -0.35], [0.5, 0.7, -0.45]);
+  const rs7 = makeRose(true, 0.96); registerFlower(rs7, PINK_ROSE_INFO); placeBloom(rs7, [-0.65, -0.25, -0.72], [-0.6, -0.1, -0.85]);
 
   // Signature Red Tulip peeking out at top-left!
   const tulip = makeTulip(1.08);
+  registerFlower(tulip, TULIP_INFO);
   tulip.position.set(-0.78, 0.92, 0.45);
   tulip.rotation.set(0.28, 0.2, 0.28);
   bloomsGroup.add(tulip);
@@ -722,6 +802,8 @@ export function buildRomanticLilyBouquet(
   ]);
   card.position.set(0.06, 0.88, -0.06);
   card.rotation.set(-0.18, -0.06, -0.05);
+  card.userData.isGreetingCard = true;
+  interactiveTargets.push(card);
   bloomsGroup.add(card);
 
   // Sheer Pleated Ivory Organza Wrap (Full 360°!)
@@ -875,9 +957,69 @@ export function buildRomanticLilyBouquet(
   );
   const particles = new THREE.Points(pGeo, pMat);
 
+  // Delicate 3D falling rose & lily petals (InstancedMesh — 48 curved drifting petals)
+  const fallPetalGeo = trackGeo(createCurvedPetalGeometry(0.18, 0.13, 0.06, 0.03, 0.7, 4, 6));
+  fallPetalGeo.center();
+  const fallPetalMat = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: '#FFFFFF',
+      roughness: 0.48,
+      sheen: 0.7,
+      sheenColor: new THREE.Color('#FFEBF2'),
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+    })
+  );
+  const petalCount = 48;
+  const fallingPetals = new THREE.InstancedMesh(fallPetalGeo, fallPetalMat, petalCount);
+  fallingPetals.frustumCulled = false;
+
+  const petalTintChoices = [
+    new THREE.Color('#FFB7C9'),
+    new THREE.Color('#F48FB1'),
+    new THREE.Color('#FFF0F3'),
+    new THREE.Color('#FFE3C4'),
+    new THREE.Color('#FAF5EE'),
+  ];
+  const petalStates: FallingPetalState[] = [];
+  const pDummy = new THREE.Object3D();
+
+  for (let i = 0; i < petalCount; i++) {
+    const rad = 1.1 + Math.random() * 2.9;
+    const angle = Math.random() * Math.PI * 2;
+    const state: FallingPetalState = {
+      x: Math.cos(angle) * rad,
+      y: -2.4 + Math.random() * 6.0,
+      z: Math.sin(angle) * rad,
+      speedY: 0.22 + Math.random() * 0.26,
+      driftPhase: Math.random() * Math.PI * 2,
+      driftAmp: 0.28 + Math.random() * 0.35,
+      rotX: Math.random() * Math.PI * 2,
+      rotY: Math.random() * Math.PI * 2,
+      rotZ: Math.random() * Math.PI * 2,
+      rotSpeedX: (Math.random() - 0.5) * 0.9,
+      rotSpeedY: (Math.random() - 0.5) * 0.85,
+      rotSpeedZ: (Math.random() - 0.5) * 0.7,
+      scale: 0.72 + Math.random() * 0.65,
+    };
+    petalStates.push(state);
+    pDummy.position.set(state.x, state.y, state.z);
+    pDummy.rotation.set(state.rotX, state.rotY, state.rotZ);
+    pDummy.scale.setScalar(state.scale);
+    pDummy.updateMatrix();
+    fallingPetals.setMatrixAt(i, pDummy.matrix);
+    fallingPetals.setColorAt(i, petalTintChoices[i % petalTintChoices.length]);
+  }
+  fallingPetals.instanceMatrix.needsUpdate = true;
+  if (fallingPetals.instanceColor) fallingPetals.instanceColor.needsUpdate = true;
+
   return {
     group: root,
     particles,
+    fallingPetals,
+    petalStates,
+    interactiveTargets,
     dispose: () => {
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
