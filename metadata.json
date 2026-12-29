@@ -1,0 +1,6 @@
+{
+  "name": "FloraTTY",
+  "description": "Hand-crafted and customizable ASCII art flowers for your terminal, with ANSI color palettes and ready-to-paste shell commands.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
